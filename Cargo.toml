@@ -1,0 +1,20 @@
+[package]
+name = "yadgar-heat-db"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100.1"
+license = "Apache-2.0"
+description = "heat-db: the heat module's -db twin. The only writer of heat's store: the heat_lease row (ADR-1720)."
+repository = "https://github.com/yadgarhq/heat-db"
+
+# NO DEPENDENCIES YET. This is the repository skeleton only: the scaffolding
+# copied from yadgarhq/task-db, without its code, its chart, its migrations
+# and its proto files. The schema and the heatdb/v1 proto arrive in a later
+# stage, gated on yaadgaar #1043.
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
