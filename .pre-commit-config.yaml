@@ -1,22 +1,13 @@
 # Every yadgarhq repo carries pre-commit (D59). Hook failure is signal, not
 # obstacle: fix the cause and re-stage. Never --no-verify.
 #
-# HEAT-DB IS A REPOSITORY SKELETON. This file is the one yadgarhq/heat uses,
-# which is yadgarhq/task's with FOUR HOOKS LEFT OUT because each one refuses a
-# tree that has nothing for it to judge yet. They are not exempted; they are
-# not referenced. Each comes back, in a hook-surface pull request of its own,
-# with the stage that gives it a subject (yaadgaar #1183 tracks the same four
-# for heat):
-#
-#   - boot-reads-watched: the stage that adds the boot. Its gate needs a watch
-#     set in src/rotate.rs.
-#   - chart-baseline, chart-network-policy: the stage that adds the chart. Each
-#     has a floor of one chart.
-#   - the local pytest-scripts hook: the same stage. It runs scripts/tests/,
-#     the chart's render suite, which comes with the chart.
-#
-# Until then this block differs from the `service` class in yadgarhq/actions
-# classes.json, and the fan-out proposes the full class block at its next tag.
+# THE FOUR SERVICE-CLASS HOOKS THE SKELETON LEFT OUT ARE BACK (yaadgaar #1190):
+# `boot-reads-watched`, `chart-baseline`, `chart-network-policy` and the local
+# `pytest-scripts`. Each refused a tree with nothing to judge. Stage HD
+# (heat-db#2, yaadgaar #1192) gave each its subject: the boot and
+# `src/rotate.rs`'s watch set, the chart, and `scripts/tests/`. This block now
+# matches the `service` class in yadgarhq/actions classes.json, plus the local
+# hook, as task-db's does.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
@@ -105,6 +96,10 @@ repos:
       # and this repository measures 0. It is a tripwire for a block someone
       # writes later, not a fix for anything present now.
       - id: run-block-size
+      # LEDGER 734, adopting ledger 726's gate: a file read at boot is marked
+      # ADR-0523-WATCHED naming a src/rotate.rs material, or ADR-0523-UNWATCHED
+      # with a reason. Restored by #1190 with the boot of stage HD.
+      - id: boot-reads-watched
       # LEDGER 837. `hooks/no_test_skips.py` refuses a test that stops
       # running — a skip marker, an unsatisfiable cfg, an environment-probe
       # guard at the first statement, a narrowed `cargo test`/pytest
@@ -118,3 +113,33 @@ repos:
       # `observe-coverage` hook enforces. See the PR body for the
       # measurement.
       - id: no-test-skips
+      # LEDGER 511, both halves ADR-0685 split that gate into. `chart-baseline`
+      # asserts the pod-spec fields (grace period, a dedicated ServiceAccount
+      # with no API token, a `ScheduleAnyway` hostname spread);
+      # `chart-network-policy` asserts that a template declares
+      # `kind: NetworkPolicy`. Both carry floors, so a half that examined
+      # nothing is red. Restored by #1190 with the chart of stage HD.
+      - id: chart-baseline
+      - id: chart-network-policy
+
+  # LOCAL, because it is this repository's own content assertion rather than a
+  # rule the estate shares: `scripts/tests/` is the chart's render suite, and
+  # this line is what makes it run. Copied from yadgarhq/task-db.
+  #
+  # `language: python`, so pre-commit provisions the interpreter, pytest and
+  # PyYAML. HELM IS NOT PROVISIONED BY THIS HOOK and the suite does not skip
+  # without it: it fails, naming helm (ADR-0650). `ci-pr.yaml`'s `precommit`
+  # job installs helm before it runs pre-commit.
+  #
+  # `always_run` with `pass_filenames: false`, and no `files:`: a hook filtered
+  # on `^scripts/` reports `Skipped` on a pull request that changes only
+  # `chart/values.yaml`, which is the pull request this suite exists to check.
+  - repo: local
+    hooks:
+      - id: pytest-scripts
+        name: pytest scripts/tests
+        language: python
+        additional_dependencies: ["pytest==9.1.1", "pyyaml==6.0.3"]
+        entry: pytest scripts/tests/ -q
+        pass_filenames: false
+        always_run: true
