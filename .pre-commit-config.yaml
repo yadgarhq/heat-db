@@ -64,7 +64,7 @@ repos:
   # v1.32.0 (C-A3 pre-pin parent gate, a ci-pr.yaml change) and v1.33.x (trivy
   # renders what it scans; D80 skips CRD schemas).
   - repo: https://github.com/yadgarhq/actions
-    rev: v1.77.1
+    rev: v1.81.1
     hooks:
       - id: gitleaks
       - id: prettier
@@ -105,6 +105,7 @@ repos:
       # and this repository measures 0. It is a tripwire for a block someone
       # writes later, not a fix for anything present now.
       - id: run-block-size
+      - id: boot-reads-watched
       # LEDGER 837. `hooks/no_test_skips.py` refuses a test that stops
       # running — a skip marker, an unsatisfiable cfg, an environment-probe
       # guard at the first statement, a narrowed `cargo test`/pytest
@@ -118,3 +119,5 @@ repos:
       # `observe-coverage` hook enforces. See the PR body for the
       # measurement.
       - id: no-test-skips
+      - id: chart-baseline
+      - id: chart-network-policy
