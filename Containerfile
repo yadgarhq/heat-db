@@ -35,6 +35,5 @@ COPY --from=builder /app/target/x86_64-unknown-linux-musl/release/yadgar-heat-db
 # line the image looks like it runs as root. Stating it also means a future change
 # of base cannot silently drop the guarantee.
 USER 65532:65532
-# No EXPOSE yet: heat-db serves nothing until its proto and server arrive in a
-# later stage (yaadgaar #1043). task-db exposed 50051.
+EXPOSE 50051
 ENTRYPOINT ["/yadgar-heat-db"]

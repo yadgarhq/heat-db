@@ -1,0 +1,8 @@
+# What this module vendors from yadgarhq/proto (D70). `make proto` exports these
+# packages at the tag in PROTO_VERSION; CI runs the same export and fails on any
+# difference.
+#
+# ONLY yadgar/heatdb/v1. heatdb.proto imports no yadgar package, only the
+# well-known `google/protobuf/timestamp.proto`, which protoc supplies. So buf
+# closes the graph with this one package, and yadgar/common/v1 is not vendored.
+yadgar/heatdb/v1
