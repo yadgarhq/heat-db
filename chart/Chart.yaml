@@ -1,0 +1,6 @@
+apiVersion: v2
+name: heat-db
+description: heat-db — the heat module's -db twin, the only writer of the heat_lease row.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
