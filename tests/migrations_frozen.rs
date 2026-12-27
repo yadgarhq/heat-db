@@ -13,6 +13,11 @@
 
 use yadgar_heat_db::schema;
 
+// Migration 1 is class A (one CREATE TABLE) by the E4 classifier: argocd
+// `scripts/migration_classifier.classify()`, run with `python3 -I` at argocd
+// commit 31e48a4e3469ab2ba116a35643a510b6e3ee8ec8 (2026-12-27), module
+// `heat-db`, empty seed allowlist. It admitted the migration and its checksum
+// equals the digest below (yaadgaar #1270).
 const FROZEN: [(u64, &str, &str); 1] = [(
     1,
     "create_heat_lease",
