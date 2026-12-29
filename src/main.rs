@@ -11,6 +11,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 
 use sqlx::{Connection, MySqlPool};
+use tokio_stream::wrappers::TcpListenerStream;
 use tonic::transport::Server;
 use yadgar_lifecycle::{drain_within, Drain, DRAIN_BUDGET};
 use yadgar_store::capability::{Capability, CapabilitySet};
@@ -141,6 +142,9 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     // given above.
     let signals = boot::shutdown().map_err(|e| e.to_string())?;
 
+    // BOUND BEFORE THE LINE IS LOGGED (yaadgaar #1389): see `boot::bind`.
+    let listener = boot::bind(addr).await?;
+
     // `watching` is recorded for the reason `tls` is: a zero there is a process
     // that will notice nothing, and it must be answerable from the boot log
     // rather than inferred from which variables somebody believes they set.
@@ -161,12 +165,12 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     // its deadline at boot and end the process a few seconds later on every boot,
     // having asked nothing to stop.
     // ONE DRAIN PATH, TWO REASONS TO TAKE IT: a signal and the rotation exit
-    // both end `serve_with_shutdown`, which lets in-flight calls finish.
+    // both end `serve_with_incoming_shutdown`, which lets in-flight calls finish.
     let (ask_to_stop, stop_requested) = tokio::sync::oneshot::channel();
     let serving = tokio::spawn(
         server
             .add_service(HeatDbServiceServer::new(HeatDb::new(pool)))
-            .serve_with_shutdown(addr, async {
+            .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
                 let _ = stop_requested.await;
             }),
     );
