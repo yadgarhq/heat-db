@@ -204,9 +204,11 @@ database:
   # runs the operator sets this true; one who brings their own engine — RDS, Aurora,
   # Cloud SQL, Azure MySQL — leaves it false and points `host` above at it.
   #
-  # TURNING IT ON WHILE `yadgarhq/deploy`'s `infra/databases/task-db.yaml` still
-  # exists puts TWO OWNERS ON ONE OBJECT NAME. Retiring that copy is filed with its
-  # own ordering, and this organisation keeps this toggle false meanwhile.
+  # THIS ORGANISATION TURNS IT ON FOR `heat-db`: the parent chart sets
+  # `heat-db.database.create: true` (`yadgarhq/argocd`, `applications/yadgar.yaml`).
+  # No `yadgarhq/deploy` copy owns this CR, so this chart is its only owner. The
+  # task-db text that warned of two owners was copied in when this repository was
+  # created from task-db's scaffolding, and it does not apply here.
   #
   # THE IDENTITY FIELDS ARE THE KEYS ABOVE, not a second set of their own: the
   # instance's name is `host`, the database it bootstraps is `name`, its user is
