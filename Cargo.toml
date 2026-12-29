@@ -2,7 +2,7 @@
 name = "yadgar-heat-db"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.100.1"
+rust-version = "1.101.0"
 license = "Apache-2.0"
 description = "heat-db: the heat module's -db twin. The only writer of heat's store, the heat_lease row, served as HeatDbService over gRPC (ADR-1720, ADR-1842)."
 repository = "https://github.com/yadgarhq/heat-db"
