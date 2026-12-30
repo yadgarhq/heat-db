@@ -365,3 +365,24 @@ async fn of_concurrent_takeovers_of_an_expired_lease_exactly_one_wins() {
     }
     assert_eq!(won, 1);
 }
+
+/// yaadgaar 1444: a MariaDB 1020 (`ER_CHECKREAD`, a snapshot conflict) is a
+/// deadlock for the ADR-1616 budget, through `yadgar-store`'s `classify`
+/// (v0.9.3). A trigger raises it with `SIGNAL`, the way the engine's own 1020
+/// reaches `classify`. The local map answered `INTERNAL`.
+#[tokio::test]
+async fn a_1020_from_the_engine_is_unavailable_after_the_retries() {
+    let w = World::fresh("heat_db_lease_1020").await;
+    sqlx::query(
+        "CREATE TRIGGER heat_lease_1020 BEFORE INSERT ON heat_lease FOR EACH ROW \
+         SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1020, MESSAGE_TEXT = 'Record has changed'",
+    )
+    .execute(&w.pool)
+    .await
+    .expect("trigger");
+    let status = acquire(&w.db, "a")
+        .await
+        .expect_err("every attempt conflicts");
+    assert_eq!(status.code(), Code::Unavailable, "{status:?}");
+    assert!(row(&w.pool).await.is_none(), "nothing is written");
+}
