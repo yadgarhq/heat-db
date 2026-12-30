@@ -1,6 +1,7 @@
 //! How an engine error becomes a status (ADR-1616).
 //!
-//! The rule for every `-db`: a deadlock (MariaDB 1213) runs the whole
+//! The rule for every `-db`: a deadlock (MariaDB 1213) or a snapshot conflict
+//! (1020) runs the whole
 //! transaction again, at most three times (`crate::retry`), then answers
 //! `UNAVAILABLE`. A lock wait timeout (1205) answers `UNAVAILABLE` with no
 //! retry. A pool with no free connection answers `UNAVAILABLE` too. heat
@@ -8,6 +9,7 @@
 //! tick (the heatdb/v1 header).
 
 use tonic::Status;
+use yadgar_store::sqlstate::{classify, Contention};
 
 /// An engine error is never returned to the caller verbatim: it carries table
 /// names, column names and sometimes values. Logged here, generic on the wire.
@@ -24,25 +26,20 @@ pub fn internal(e: sqlx::Error) -> Status {
     Status::internal("storage error")
 }
 
-/// MariaDB's error number for `e`, when `e` is an engine error.
-fn number(e: &sqlx::Error) -> Option<u16> {
-    e.as_database_error()?
-        .try_downcast_ref::<sqlx::mysql::MySqlDatabaseError>()
-        .map(|e| e.number())
-}
-
 /// Whether `e` is a deadlock the engine broke by rolling this transaction
-/// back (MariaDB 1213, SQLSTATE 40001), so the whole transaction may run again.
+/// back (MariaDB 1213, SQLSTATE 40001), or a snapshot conflict (MariaDB 1020),
+/// so the whole transaction may run again. The numbers are `yadgar-store`'s
+/// shared `sqlstate::classify`; SQLSTATE 40001 on its own stays a deadlock here.
 pub fn deadlocked(e: &sqlx::Error) -> bool {
     let sqlstate = e
         .as_database_error()
         .and_then(|db| db.code().map(|c| c.into_owned()));
-    sqlstate.as_deref() == Some("40001") || number(e) == Some(1213)
+    sqlstate.as_deref() == Some("40001") || classify(e) == Some(Contention::Deadlock)
 }
 
 /// 1205, ER_LOCK_WAIT_TIMEOUT (SQLSTATE HY000). Not retried (ADR-1616).
 fn lock_wait_timeout(e: &sqlx::Error) -> bool {
-    number(e) == Some(1205)
+    classify(e) == Some(Contention::LockTimeout)
 }
 
 #[cfg(test)]
